@@ -1,8 +1,9 @@
 # Friends Money Leaderboard
 
-A live Next.js leaderboard that ranks friends by how much money they've earned. Anyone with the link can log earnings (or losses, with a minus sign).
+A live Next.js leaderboard that ranks friends by how much money they've earned. Anyone with the link can watch; each friend signs up with their own name and password to log their earnings (or losses, with a minus sign).
 
 **What's in it**
+- **Accounts**: everyone has their own password-protected account, can only log money under their own name, and can only delete their own entries. Passwords are stored as salted scrypt hashes, and logins last 60 days.
 - **Live updates**: every open page checks for new entries every 4 seconds, so everyone sees changes without refreshing.
 - **The race chart**: each friend's running total over time. Hover to rewind and see the standings at any moment, and click a name to spotlight that line.
 - **Hype**: pop-up alerts when someone banks money, passes someone or takes #1, plus confetti for lead changes and big wins ($1,000+ by default).
@@ -31,7 +32,8 @@ Add these under **Settings → Environment Variables**, then redeploy:
 
 | Variable | What it does |
 |---|---|
-| `LEADERBOARD_PIN` | A group PIN required to add or delete entries, so randoms with the link can't mess with the board. |
+| `LEADERBOARD_PIN` | Invite code people must enter to create an account, so strangers with the link can watch but can't join. |
+| `SESSION_SECRET` | Optional. A long random string used to sign logins. If unset, the database token is used. |
 | `NEXT_PUBLIC_LEADERBOARD_TITLE` | Page title, e.g. `The Boys' Bag Count`. |
 | `NEXT_PUBLIC_CURRENCY` | Currency code, e.g. `EUR`, `GBP`, `CAD`. Defaults to `USD`. |
 | `NEXT_PUBLIC_BIG_WIN` | Dollar amount that counts as a big win and sets off confetti. Defaults to `1000`. |

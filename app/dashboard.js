@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { formatMoney, timeAgo } from '../lib/format';
 import AddForm from './add-form';
+import AuthPanel from './auth-panel';
 import DeleteButton from './delete-button';
 import RaceChart from './race-chart';
 import Confetti from './confetti';
@@ -109,7 +110,7 @@ function useFlip(deps) {
   };
 }
 
-export default function Dashboard({ initialEntries, serverNow, needsPin, hasDb, loadError, title }) {
+export default function Dashboard({ initialEntries, serverNow, me, needsInvite, hasDb, loadError, title }) {
   const [entries, setEntries] = useState(initialEntries);
   const [now, setNow] = useState(serverNow);
   const [rangeKey, setRangeKey] = useState('all');
@@ -207,7 +208,6 @@ export default function Dashboard({ initialEntries, serverNow, needsPin, hasDb, 
   const lead = board.length > 1 ? board[0].cents - board[1].cents : null;
   const hot = buildBoard(entries.filter((e) => e.at >= now - 7 * DAY))[0];
   const top = Math.max(1, ...board.map((r) => r.cents));
-  const allNames = useMemo(() => buildBoard(entries).map((r) => r.name), [entries]);
   const latestKey = inRange[0] ? keyOf(inRange[0].name) : null;
 
   const rowRef = useFlip([board.map((r) => r.key).join('|')]);
@@ -303,13 +303,14 @@ export default function Dashboard({ initialEntries, serverNow, needsPin, hasDb, 
               const move = was == null ? (row.first >= now - DAY ? 'new' : null) : was - i;
               const above = board[i - 1];
               return (
-                <li key={row.key} ref={rowRef(row.key)} className={i < 3 ? `podium p${i + 1}` : ''}>
+                <li key={row.key} ref={rowRef(row.key)} className={`${i < 3 ? `podium p${i + 1}` : ''}${me?.key === row.key ? ' mine' : ''}`}>
                   <span className="rank">{MEDALS[i] || i + 1}</span>
                   <div className="who">
                     <div className="name-row">
                       <div className="name-wrap">
                         <span className="swatch" style={{ background: colorOf(row.key) }} />
                         <strong>{row.name}</strong>
+                        {me?.key === row.key && <span className="you">YOU</span>}
                         {move === 'new' && <span className="move new">NEW</span>}
                         {typeof move === 'number' && move > 0 && <span className="move up">▲{move}</span>}
                         {typeof move === 'number' && move < 0 && <span className="move down">▼{-move}</span>}
@@ -337,7 +338,7 @@ export default function Dashboard({ initialEntries, serverNow, needsPin, hasDb, 
         )}
       </section>
 
-      <AddForm names={allNames} needsPin={needsPin} onSaved={load} />
+      {me ? <AddForm me={me} onSaved={load} /> : <AuthPanel needsInvite={needsInvite} />}
 
       <section className="card activity">
         <h2>Recent activity</h2>
@@ -357,7 +358,9 @@ export default function Dashboard({ initialEntries, serverNow, needsPin, hasDb, 
                   {e.note && <span className="note"> · {e.note}</span>}
                   <div className="meta">{timeAgo(e.at, now)}</div>
                 </div>
-                <DeleteButton id={e.id} label={`${e.name}'s ${formatMoney(e.cents)}`} needsPin={needsPin} onDone={load} />
+                {me && keyOf(e.name) === me.key && (
+                  <DeleteButton id={e.id} label={`your ${formatMoney(e.cents)}`} onDone={load} />
+                )}
               </li>
             ))}
           </ul>
