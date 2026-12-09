@@ -214,3 +214,23 @@ button.link { background: none; border: 0; padding: 0; color: var(--muted); text
 button.link:hover { color: var(--text); }
 .you { font-size: 10px; font-weight: 800; letter-spacing: .08em; padding: 1px 6px; border-radius: 6px; color: var(--bg); background: var(--text); }
 .board li.mine { background: linear-gradient(90deg, #1a2420, var(--card) 60%); border-radius: 10px; }
+
+/* Profile */
+.profile .card-head h2 { margin: 0; display: flex; align-items: center; }
+.profile-form { margin-top: 16px; }
+.field-label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.fields small.fine { margin: 2px 0 0; font-size: 12px; }
+.color-grid { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.color-pick {
+  width: 34px; height: 34px; border-radius: 50%; border: 2px solid transparent; cursor: pointer;
+  background: var(--c); box-shadow: inset 0 0 0 3px var(--card); outline: 1px solid var(--line);
+}
+.color-pick.on { border-color: var(--text); outline-color: var(--text); }
+.color-pick:disabled { opacity: .2; cursor: not-allowed; }
+.color-pick.auto {
+  width: auto; padding: 0 12px; border-radius: 999px; background: var(--card-2); box-shadow: none;
+  font-size: 13px; font-weight: 600; color: var(--muted);
+}
+.color-pick.auto.on { color: var(--text); }
+.pw-form { border-top: 1px solid var(--line); padding-top: 18px; margin-top: 22px; }
+.pw-form h3 { margin: 0 0 12px; font-size: 15px; }

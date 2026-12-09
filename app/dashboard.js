@@ -8,9 +8,10 @@ import DeleteButton from './delete-button';
 import RaceChart from './race-chart';
 import Confetti from './confetti';
 import { AnimatedMoney } from './use-tween';
+import ProfileForm from './profile-form';
+import { AUTO_ORDER } from '../lib/colors';
 
 // Dark-surface categorical palette, in fixed order. Colour follows the friend, never their rank.
-const PALETTE = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
 const OTHER = '#5b6472';
 const DAY = 864e5;
 const POLL_MS = 4000;
@@ -23,12 +24,12 @@ const RANGES = [
 ];
 const MEDALS = ['🥇', '🥈', '🥉'];
 
-const keyOf = (name) => name.toLowerCase();
+const keyOf = (e) => e.uid || e.name.toLowerCase();
 
 function buildBoard(entries) {
   const byKey = new Map();
   for (const e of [...entries].sort((a, b) => a.at - b.at)) {
-    const key = keyOf(e.name);
+    const key = keyOf(e);
     const row = byKey.get(key) || { key, name: e.name, cents: 0, count: 0, best: 0, first: e.at };
     row.cents += e.cents;
     row.count += 1;
@@ -69,7 +70,7 @@ function computeBadges(entries, now) {
   if (week[0]?.cents > 0) add(week[0].key, '🔥', 'On fire');
 
   const biggest = entries.reduce((m, e) => (e.cents > (m?.cents ?? 0) ? e : m), null);
-  if (biggest) add(keyOf(biggest.name), '🐋', 'Whale');
+  if (biggest) add(keyOf(biggest), '🐋', 'Whale');
 
   const grinder = [...all].sort((a, b) => b.count - a.count);
   if (grinder[0]?.count >= 3 && grinder[0].count > (grinder[1]?.count ?? 0)) add(grinder[0].key, '🎯', 'Grinder');
@@ -172,7 +173,7 @@ export default function Dashboard({ initialEntries, serverNow, me, needsInvite, 
       pushToast({ text: `👑 ${names.get(order[0])} just took the #1 spot from ${p.names.get(p.order[0])}!`, tone: 'gold' });
       party = true;
     } else {
-      for (const k of new Set(fresh.map((e) => keyOf(e.name)))) {
+      for (const k of new Set(fresh.map((e) => keyOf(e)))) {
         const was = p.order.indexOf(k);
         const is = order.indexOf(k);
         if (was > is && is >= 0) {
@@ -196,9 +197,13 @@ export default function Dashboard({ initialEntries, serverNow, me, needsInvite, 
   const colorMap = useMemo(() => {
     const m = new Map();
     for (const e of [...entries].sort((a, b) => a.at - b.at)) {
-      const k = keyOf(e.name);
-      if (!m.has(k)) m.set(k, m.size < PALETTE.length ? PALETTE[m.size] : OTHER);
+      const k = keyOf(e);
+      if (!m.has(k)) m.set(k, e.color || null);
     }
+    // People without a chosen colour get the next unused one in the fixed order.
+    const taken = new Set([...m.values()].filter(Boolean));
+    const free = AUTO_ORDER.filter((c) => !taken.has(c));
+    for (const [k, c] of m) if (!c) m.set(k, free.shift() || OTHER);
     return m;
   }, [entries]);
   const colorOf = useCallback((k) => colorMap.get(k) || OTHER, [colorMap]);
@@ -208,7 +213,7 @@ export default function Dashboard({ initialEntries, serverNow, me, needsInvite, 
   const lead = board.length > 1 ? board[0].cents - board[1].cents : null;
   const hot = buildBoard(entries.filter((e) => e.at >= now - 7 * DAY))[0];
   const top = Math.max(1, ...board.map((r) => r.cents));
-  const latestKey = inRange[0] ? keyOf(inRange[0].name) : null;
+  const latestKey = inRange[0] ? keyOf(inRange[0]) : null;
 
   const rowRef = useFlip([board.map((r) => r.key).join('|')]);
 
@@ -303,14 +308,14 @@ export default function Dashboard({ initialEntries, serverNow, me, needsInvite, 
               const move = was == null ? (row.first >= now - DAY ? 'new' : null) : was - i;
               const above = board[i - 1];
               return (
-                <li key={row.key} ref={rowRef(row.key)} className={`${i < 3 ? `podium p${i + 1}` : ''}${me?.key === row.key ? ' mine' : ''}`}>
+                <li key={row.key} ref={rowRef(row.key)} className={`${i < 3 ? `podium p${i + 1}` : ''}${me?.id === row.key ? ' mine' : ''}`}>
                   <span className="rank">{MEDALS[i] || i + 1}</span>
                   <div className="who">
                     <div className="name-row">
                       <div className="name-wrap">
                         <span className="swatch" style={{ background: colorOf(row.key) }} />
                         <strong>{row.name}</strong>
-                        {me?.key === row.key && <span className="you">YOU</span>}
+                        {me?.id === row.key && <span className="you">YOU</span>}
                         {move === 'new' && <span className="move new">NEW</span>}
                         {typeof move === 'number' && move > 0 && <span className="move up">▲{move}</span>}
                         {typeof move === 'number' && move < 0 && <span className="move down">▼{-move}</span>}
@@ -338,7 +343,19 @@ export default function Dashboard({ initialEntries, serverNow, me, needsInvite, 
         )}
       </section>
 
-      {me ? <AddForm me={me} onSaved={load} /> : <AuthPanel needsInvite={needsInvite} />}
+      {me ? (
+        <>
+          <AddForm me={me} onSaved={load} />
+          <ProfileForm
+            me={me}
+            takenColors={[...colorMap].filter(([k]) => k !== me.id).map(([, c]) => c)}
+            myColor={colorMap.get(me.id)}
+            onSaved={load}
+          />
+        </>
+      ) : (
+        <AuthPanel needsInvite={needsInvite} />
+      )}
 
       <section className="card activity">
         <h2>Recent activity</h2>
@@ -349,7 +366,7 @@ export default function Dashboard({ initialEntries, serverNow, me, needsInvite, 
             {entries.slice(0, 20).map((e) => (
               <li key={e.id} className={e.at > now - 60_000 ? 'fresh' : ''}>
                 <div>
-                  <span className="swatch" style={{ background: colorOf(keyOf(e.name)) }} />
+                  <span className="swatch" style={{ background: colorOf(keyOf(e)) }} />
                   <strong>{e.name}</strong>{' '}
                   <span className={`amount ${e.cents < 0 ? 'neg' : ''}`}>
                     {e.cents > 0 ? '+' : ''}
@@ -358,7 +375,7 @@ export default function Dashboard({ initialEntries, serverNow, me, needsInvite, 
                   {e.note && <span className="note"> · {e.note}</span>}
                   <div className="meta">{timeAgo(e.at, now)}</div>
                 </div>
-                {me && keyOf(e.name) === me.key && (
+                {me && keyOf(e) === me.id && (
                   <DeleteButton id={e.id} label={`your ${formatMoney(e.cents)}`} onDone={load} />
                 )}
               </li>

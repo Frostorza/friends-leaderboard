@@ -57,7 +57,7 @@ export default function RaceChart({ entries, since, now, colorOf, latestKey, ran
   const series = useMemo(() => {
     const map = new Map();
     for (const e of [...entries].sort((a, b) => a.at - b.at)) {
-      const key = e.name.toLowerCase();
+      const key = e.uid || e.name.toLowerCase();
       let s = map.get(key);
       if (!s) {
         s = { key, name: e.name, pts: [], total: 0 };

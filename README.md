@@ -4,6 +4,7 @@ A live Next.js leaderboard that ranks friends by how much money they've earned. 
 
 **What's in it**
 - **Accounts**: everyone has their own password-protected account, can only log money under their own name, and can only delete their own entries. Passwords are stored as salted scrypt hashes, and logins last 60 days.
+- **Profiles**: anyone signed in can change their name, color and password under "Your profile". Past entries follow them to the new name, and colors already taken by someone else can't be picked.
 - **Live updates**: every open page checks for new entries every 4 seconds, so everyone sees changes without refreshing.
 - **The race chart**: each friend's running total over time. Hover to rewind and see the standings at any moment, and click a name to spotlight that line.
 - **Hype**: pop-up alerts when someone banks money, passes someone or takes #1, plus confetti for lead changes and big wins ($1,000+ by default).
